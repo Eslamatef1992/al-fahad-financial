@@ -1462,7 +1462,7 @@ export default function PosPage() {
 												</button>
 											</td>
 										</tr>
-{isManufactureOrder && (
+{isManufactureOrder && l.item.is_manufacture && (
 <tr className="bg-slate-50/50 dark:bg-navy-900/30">
 	<td colSpan={6} className="px-3 pb-2.5 pt-0">
 		{l.item.is_manufacture && l.item.prices?.length > 0 && (
