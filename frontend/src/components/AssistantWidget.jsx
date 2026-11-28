@@ -106,7 +106,7 @@ export default function AssistantWidget() {
                     {m.links.map((l, j) => (
                       <button key={j} onClick={() => go(l.to)} className="w-full text-start flex items-center gap-2 rounded-xl bg-white dark:bg-navy-800 border border-indigo-100 dark:border-navy-700 hover:border-indigo-400 px-3 py-2 transition-colors">
                         <span className="min-w-0 flex-1">
-                          <span className="block text-sm font-semibold text-indigo-700 dark:text-sky-300 truncate">{l.label}</span>
+                          <span dir="auto" className="block text-sm font-semibold text-indigo-700 dark:text-sky-300 break-words">{l.label}</span>
                           {l.sub && <span className="block text-[11px] text-slate-500">{l.sub}</span>}
                         </span>
                         <ChevronRight size={15} className="text-indigo-400 shrink-0 rtl:rotate-180" />

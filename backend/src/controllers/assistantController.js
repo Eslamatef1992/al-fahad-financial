@@ -3,6 +3,7 @@
 const { Op } = require('sequelize');
 const { Invoice, Client, Item } = require('../models');
 const itemService = require('../services/itemService');
+const { runInsights } = require('../services/assistantInsights');
 
 const AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
 const norm = (s) => String(s || '').replace(/[٠-٩]/g, (d) => AR_DIGITS.indexOf(d)).toLowerCase().replace(/[؟?!.,]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -121,6 +122,10 @@ exports.ask = async (req, res) => {
   }
 
   try {
+    // 0. Business insights & how-to answers (unpaid invoices, sales per period/branch/person, deliveries, prices…)
+    const insight = await runInsights({ companyId, t, L, nm, posOnly });
+    if (insight) return out(insight.reply, insight.links || []);
+
     // 1. Invoice by number
     const invMatch = raw.match(/inv[-\s]?\d+/i);
     if (invMatch || (has(t, ['invoice', 'فاتورة', 'الفاتورة', 'فاتوره']) && /\d/.test(t))) {
