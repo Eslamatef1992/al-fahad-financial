@@ -1,6 +1,7 @@
 import { Outlet, useLocation } from 'react-router-dom';
 import TopNav from '@/components/TopNav';
 import PageErrorBoundary from '@/components/PageErrorBoundary';
+import AssistantWidget from '@/components/AssistantWidget';
 
 export default function AppLayout() {
   const location = useLocation();
@@ -21,6 +22,7 @@ export default function AppLayout() {
           <Outlet />
         </PageErrorBoundary>
       </main>
+      <AssistantWidget />
     </div>
   );
 }

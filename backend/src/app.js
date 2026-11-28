@@ -33,6 +33,7 @@ app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 app.get('/api/health', (req, res) => res.json({ status: 'ok', time: new Date().toISOString() }));
 
 app.use('/api/auth', require('./routes/authRoutes'));
+app.use('/api/assistant', require('./routes/assistantRoutes'));
 app.use('/api/pos-auth', require('./routes/posAuthRoutes'));
 app.use('/api/pos-operators', require('./routes/posOperatorRoutes'));
 app.use('/api/companies', require('./routes/companyRoutes'));

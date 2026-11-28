@@ -4,6 +4,7 @@ import { LogOut, Store } from 'lucide-react';
 import BrandLogo from '@/components/BrandLogo';
 import LanguageSwitcher from '@/components/LanguageSwitcher';
 import PageErrorBoundary from '@/components/PageErrorBoundary';
+import AssistantWidget from '@/components/AssistantWidget';
 import { useAuthStore } from '@/store/authStore';
 
 // Minimal shell for POS-only sign-ins (pos.<domain>): no back-office menu, just the till.
@@ -31,6 +32,7 @@ export default function PosOnlyLayout() {
       <main className="flex-1 min-w-0 p-4 sm:p-6">
         <PageErrorBoundary><Outlet /></PageErrorBoundary>
       </main>
+      <AssistantWidget />
     </div>
   );
 }
