@@ -146,6 +146,27 @@ const REPORTS = {
        ORDER BY d.created_at DESC LIMIT 2000`, { c: p.companyId, b: p.branchId, from: p.from, to: p.to });
     return { rows: rows.map((r) => ({ ...r, quantity: num(r.quantity), unit_cost: num(r.unit_cost), value: num(r.value) })), sumKeys: ['quantity', 'value'] };
   },
+  // الجرد — every item with its quantity in each store (main + each branch), for counting.
+  stocktake: async (p) => {
+    const branches = await q('SELECT id, code, name_en, name_ar FROM branches WHERE company_id = :c ORDER BY code', { c: p.companyId });
+    const locations = [{ key: 'loc_main', name_en: 'Main store', name_ar: 'المخزن الرئيسي' }, ...branches.map((b) => ({ key: `loc_${b.id}`, name_en: b.name_en, name_ar: b.name_ar }))];
+    const stock = await q(`
+      WITH ${STOCK_CTE}
+      SELECT s.item_id, s.branch_id, SUM(s.qty) AS qty FROM stock s GROUP BY s.item_id, s.branch_id`, { c: p.companyId });
+    const bk = await q("SELECT item_id, SUM(quantity) AS booked FROM item_bookings WHERE company_id = :c AND status = 'pending' GROUP BY item_id", { c: p.companyId });
+    const booked = new Map(bk.map((r) => [r.item_id, num(r.booked)]));
+    const items = await q(`SELECT id, code, name_en, name_ar, unit FROM items WHERE company_id = :c AND is_active AND COALESCE(item_type, 'stock') <> 'service' ORDER BY code`, { c: p.companyId });
+    const by = new Map();
+    stock.forEach((r) => { const m = by.get(r.item_id) || {}; m[r.branch_id ? `loc_${r.branch_id}` : 'loc_main'] = num(r.qty); by.set(r.item_id, m); });
+    const rows = items.map((i) => {
+      const m = by.get(i.id) || {};
+      const row = { ...i };
+      let total = 0;
+      locations.forEach((l) => { row[l.key] = m[l.key] || 0; total += row[l.key]; });
+      return { ...row, total, booked: booked.get(i.id) || 0 };
+    }).filter((r) => (p.branchId ? true : true));
+    return { rows, sumKeys: [...locations.map((l) => l.key), 'total', 'booked'], locations };
+  },
   'warehouse-stock': async (p) => {
     const rows = await q(`
       WITH ${STOCK_CTE}
@@ -163,8 +184,8 @@ exports.report = async (req, res) => {
   const fn = REPORTS[req.params.type];
   if (!fn) return res.status(404).json({ message: 'Unknown report' });
   const { branch_id, item_id, from, to, days } = req.query;
-  const { rows, sumKeys } = await fn({ companyId: req.companyId, branchId: branch_id || null, itemId: item_id || null, from, to, days });
+  const { rows, sumKeys, locations } = await fn({ companyId: req.companyId, branchId: branch_id || null, itemId: item_id || null, from, to, days });
   const totals = {};
   sumKeys.forEach((k) => { totals[k] = rows.reduce((s, r) => s + num(r[k]), 0); });
-  res.json({ type: req.params.type, rows, totals, count: rows.length });
+  res.json({ type: req.params.type, rows, totals, count: rows.length, ...(locations ? { locations } : {}) });
 };

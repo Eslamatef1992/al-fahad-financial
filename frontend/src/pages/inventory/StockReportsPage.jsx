@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
 import {
   Boxes, Wallet, ArrowRightLeft, ArrowDownToLine, ArrowUpFromLine, AlertTriangle, PackageX, SlidersHorizontal,
-  CalendarClock, ShieldAlert, ScrollText, Warehouse, Download, Printer,
+  CalendarClock, ShieldAlert, ScrollText, Warehouse, Download, Printer, ClipboardList,
 } from 'lucide-react';
 import api from '@/api/client';
 import { useCompanyStore } from '@/store/companyStore';
@@ -31,6 +31,8 @@ const MOVE_COLS = [
 ];
 
 const REPORTS = [
+  { key: 'stocktake', icon: ClipboardList, en: 'Stocktake (Inventory count)', ar: 'الجرد', d_en: 'Every item with its quantity in each branch', d_ar: 'كل صنف وكميته في كل فرع', dynamic: true,
+    cols: [...ITEM, ['unit', 'Unit', 'الوحدة']] },
   { key: 'stock-summary', icon: Boxes, en: 'Stock Summary', ar: 'ملخص المخزون', d_en: 'Current quantity of every product', d_ar: 'الكمية الحالية لكل صنف', loc: true,
     cols: [...ITEM, ['unit', 'Unit', 'الوحدة'], ['qty', 'On hand', 'الكمية', 'q'], ['booked', 'Booked', 'محجوز', 'q'], ['available', 'Available', 'متاح', 'q'], ['reorder_level', 'Min qty', 'الحد الأدنى', 'q']] },
   { key: 'stock-valuation', icon: Wallet, en: 'Stock Valuation', ar: 'تقييم المخزون', d_en: 'Total inventory value based on cost', d_ar: 'قيمة المخزون الإجمالية حسب التكلفة', loc: true,
@@ -89,7 +91,13 @@ export default function StockReportsPage() {
     }).then((r) => setData(r.data)).catch(() => setData(null)).finally(() => setLoading(false));
   }, [activeCompany, rep.key, branchId, itemId, from, to, days]);
 
+  const cols = useMemo(() => {
+    if (!rep.dynamic) return rep.cols;
+    const locs = (data?.locations || []).map((l) => [l.key, l.name_en, l.name_ar, 'q']);
+    return [...rep.cols, ...locs, ['total', 'Total', 'الإجمالي', 'q'], ['booked', 'Booked', 'محجوز', 'q'], ['counted', 'Counted', 'المعدود', 'blank'], ['diff', 'Difference', 'الفرق', 'blank']];
+  }, [rep, data]);
   const cell = (r, [k, , , kind]) => {
+    if (kind === 'blank') return '';
     if (kind === 'name') return isAr ? r.name_ar || r.name_en : r.name_en;
     if (kind === 'loc') return isAr ? r.location_ar : r.location_en;
     if (kind === 'type') return (TYPE_LABEL[r.type] || [r.type, r.type])[isAr ? 1 : 0];
@@ -102,8 +110,8 @@ export default function StockReportsPage() {
   const rows = data?.rows || [];
 
   const exportCsv = () => {
-    const head = rep.cols.map(label);
-    const lines = rows.map((r) => rep.cols.map((c) => `"${String(cell(r, c)).replace(/"/g, '""')}"`).join(','));
+    const head = cols.map(label);
+    const lines = rows.map((r) => cols.map((c) => `"${String(cell(r, c)).replace(/"/g, '""')}"`).join(','));
     const blob = new Blob([`﻿${head.join(',')}\n${lines.join('\n')}`], { type: 'text/csv;charset=utf-8' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob); a.download = `${rep.key}-${iso(new Date())}.csv`; a.click(); URL.revokeObjectURL(a.href);
@@ -175,19 +183,19 @@ export default function StockReportsPage() {
         <table className="w-full text-sm">
           <thead>
             <tr className="bg-slate-50 dark:bg-navy-900 text-[11px] uppercase tracking-wide text-slate-500">
-              {rep.cols.map((c) => <th key={c[0]} className="px-3 py-2.5 text-start whitespace-nowrap">{label(c)}</th>)}
+              {cols.map((c) => <th key={c[0]} className="px-3 py-2.5 text-start whitespace-nowrap">{label(c)}</th>)}
             </tr>
           </thead>
           <tbody>
-            {loading && <tr><td colSpan={rep.cols.length} className="px-3 py-8 text-center text-slate-400">…</td></tr>}
+            {loading && <tr><td colSpan={cols.length} className="px-3 py-8 text-center text-slate-400">…</td></tr>}
             {!loading && !rows.length && (
-              <tr><td colSpan={rep.cols.length} className="px-3 py-8 text-center text-slate-400">
+              <tr><td colSpan={cols.length} className="px-3 py-8 text-center text-slate-400">
                 {rep.product && !itemId ? L('Choose a product to see its ledger.', 'اختر صنفاً لعرض الكارت.') : L('No data for this report.', 'لا بيانات لهذا التقرير.')}
               </td></tr>
             )}
             {!loading && rows.map((r, i) => (
               <tr key={i} className="border-t border-slate-100 dark:border-navy-800">
-                {rep.cols.map((c) => {
+                {cols.map((c) => {
                   const isNum = ['q', 'm'].includes(c[3]);
                   const neg = isNum && Number(r[c[0]]) < 0;
                   return <td key={c[0]} className={`px-3 py-2 whitespace-nowrap ${isNum ? 'tabular-nums' : ''} ${neg ? 'text-rose-600' : ''}`}>{cell(r, c)}</td>;
@@ -198,7 +206,7 @@ export default function StockReportsPage() {
           {!loading && rows.length > 0 && totalCols.size > 0 && (
             <tfoot>
               <tr className="border-t-2 border-slate-200 dark:border-navy-700 bg-slate-50 dark:bg-navy-900 font-bold">
-                {rep.cols.map((c, i) => (
+                {cols.map((c, i) => (
                   <td key={c[0]} className="px-3 py-2.5 tabular-nums">
                     {i === 0 ? L('Total', 'الإجمالي') : totalCols.has(c[0]) ? (c[3] === 'm' ? n(data.totals[c[0]]) : q0(data.totals[c[0]])) : ''}
                   </td>
