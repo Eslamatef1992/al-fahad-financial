@@ -7,6 +7,8 @@ export default function AppLayout() {
   return (
     <div className="flex flex-col min-h-screen bg-slate-50 dark:bg-navy-950">
       <TopNav />
+      {/* TopNav is position:fixed so it never scrolls away; this spacer reserves its height (56px + 1px border). */}
+      <div className="h-[57px] shrink-0 print:hidden" aria-hidden />
       <main className="flex-1 min-w-0 p-4 sm:p-6">
         {/* Page transitions were previously wrapped in an outer AnimatePresence, which
             combined with the per-page AnimatePresence instances used by dialogs, dropdowns,

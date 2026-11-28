@@ -14,7 +14,7 @@ export default function PosOnlyLayout() {
   const { user, logout } = useAuthStore();
   return (
     <div className="flex flex-col min-h-screen bg-slate-50 dark:bg-navy-950">
-      <header className="bg-navy-900 h-14 px-4 flex items-center justify-between print:hidden">
+      <header className="fixed top-0 inset-x-0 z-30 bg-navy-900 h-14 px-4 flex items-center justify-between print:hidden">
         <Link to="/pos" className="flex items-center gap-3" title={isAr ? 'شاشة البيع' : 'Sales screen'}>
           <div className="bg-white rounded-lg px-2 py-0.5"><BrandLogo className="h-7" /></div>
           <span className="hidden sm:flex items-center gap-1.5 text-sky-200 hover:text-white text-sm"><Store size={15} />{isAr ? 'نقطة البيع' : 'Point of Sale'}</span>
@@ -27,6 +27,7 @@ export default function PosOnlyLayout() {
           </button>
         </div>
       </header>
+      <div className="h-14 shrink-0 print:hidden" aria-hidden />
       <main className="flex-1 min-w-0 p-4 sm:p-6">
         <PageErrorBoundary><Outlet /></PageErrorBoundary>
       </main>

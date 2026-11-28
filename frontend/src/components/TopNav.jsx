@@ -136,7 +136,7 @@ export default function TopNav() {
   const initial = (user?.name || '?').trim().charAt(0).toUpperCase();
 
   return (
-    <header ref={rootRef} className="sticky top-0 z-30 border-b border-slate-100 dark:border-navy-800 bg-white dark:bg-navy-950">
+    <header ref={rootRef} className="fixed top-0 inset-x-0 z-30 print:hidden border-b border-slate-100 dark:border-navy-800 bg-white dark:bg-navy-950">
       <div className="flex items-center justify-between gap-3 px-4 h-14">
         <div className="flex items-center gap-1 min-w-0">
           <button
