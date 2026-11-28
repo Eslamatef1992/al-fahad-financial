@@ -145,6 +145,8 @@ export default function PosPage() {
 	const [countedCash, setCountedCash] = useState("");
 	const [voidTarget, setVoidTarget] = useState(null);
 	const [completedInvoiceId, setCompletedInvoiceId] = useState(null);
+	const [nextInvNo, setNextInvNo] = useState("");
+	useEffect(() => { api.get("/pos/next-invoice-no").then((r) => setNextInvNo(r.data?.invoice_no || "")).catch(() => {}); }, [completedInvoiceId, access?.shift?.id]);
 
 	const [historyOpen, setHistoryOpen] = useState(false);
 	const [historyLoading, setHistoryLoading] = useState(false);
@@ -1034,6 +1036,12 @@ export default function PosPage() {
 					<div className="card p-4 sm:p-5">
 						<div className="grid grid-cols-2 lg:grid-cols-4 xl:grid-cols-6 gap-5 mb-4">
 <div className="col-span-2 lg:col-span-4 xl:col-span-6 rounded-xl border border-sky-200 dark:border-sky-900/40 bg-sky-50/70 dark:bg-sky-950/20 p-3 grid grid-cols-2 lg:grid-cols-5 gap-3">
+								{nextInvNo && (
+									<div className="col-span-2 lg:col-span-5 flex items-center gap-2">
+										<span className="text-[11px] font-bold uppercase tracking-wide text-slate-500">{t("pos.invoiceNo", { defaultValue: isAr ? "رقم الفاتورة" : "Invoice No." })}</span>
+										<span className="px-3 py-1 rounded-lg bg-navy-900 text-white font-bold tabular-nums tracking-wide" dir="ltr">{nextInvNo}</span>
+									</div>
+								)}
 								<div className="min-w-0">
 									<label className="label !text-[11px] !mb-1.5">{t("common.branch", { defaultValue: "Branch" })}</label>
 									<select className="input text-sm py-2" value={invoiceBranch} disabled={!!lockBranch} onChange={(e) => setInvoiceBranch(e.target.value)}>

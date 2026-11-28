@@ -125,6 +125,12 @@ exports.updateCashier = async (req, res) => {
 };
 
 // Outstanding (unpaid) balance per client from posted / partially paid sales invoices.
+// Number the next POS/sales invoice will get (display only — the real number is assigned on save).
+exports.nextInvoiceNo = async (req, res) => {
+  const invoiceService = require('../services/invoiceService');
+  res.json({ invoice_no: await invoiceService.nextInvoiceNo(req.companyId, 'sales') });
+};
+
 exports.clientBalances = async (req, res) => {
   const { Invoice } = require('../models');
   const { Op } = require('sequelize');
