@@ -237,6 +237,16 @@ export default function PosPage() {
 		return () => clearTimeout(handle);
 	}, [query, access?.shift, branchScope]);
 
+	// In a manufacture order the catalog grid is hidden — the operator types the manufacture item code here instead.
+	const mfgMatches = (text) => {
+		if (!isManufactureOrder) return [];
+		const q = String(text || "").trim().toLowerCase();
+		if (!q) return [];
+		return mfgItems
+			.filter((i) => `${i.code} ${i.name_en} ${i.name_ar} ${i.color || ""}`.toLowerCase().includes(q))
+			.slice(0, 12)
+			.map((i) => ({ ...i, _mfg: true, available_quantity: 999999 }));
+	};
 	// Live suggestions for the quick code-entry box: matches by code, SKU or
 	// name as soon as a couple of characters are typed, so the cashier can pick
 	// from a list instead of needing the exact code and pressing Enter blind.
@@ -260,14 +270,13 @@ export default function PosPage() {
 					// cashier can see they exist; only in-stock ones can be added.
 					const totals = new Map((all?.data || []).map((x) => [x.id, Number(x.available_quantity)]));
 					const rows = r.data.map((x) => ({ ...x, other_stores: Math.max(0, (totals.get(x.id) || 0) - Number(x.available_quantity)) }));
-					setCodeSuggestions(
-						rows.sort((x, y) => Number(Number(y.available_quantity) > 0) - Number(Number(x.available_quantity) > 0)).slice(0, 12),
-					);
+					const sorted = rows.sort((x, y) => Number(Number(y.available_quantity) > 0) - Number(Number(x.available_quantity) > 0)).slice(0, 12);
+					setCodeSuggestions([...mfgMatches(codeEntry), ...sorted]);
 				})
-				.catch(() => setCodeSuggestions([]));
+				.catch(() => setCodeSuggestions(mfgMatches(codeEntry)));
 		}, 150);
 		return () => clearTimeout(handle);
-	}, [codeEntry, access?.shift, branchScope]);
+	}, [codeEntry, access?.shift, branchScope, isManufactureOrder, mfgItems]);
 
 	const total = useMemo(
 		() =>
@@ -554,6 +563,14 @@ export default function PosPage() {
 	const addByCode = async () => {
 		const code = codeEntry.trim();
 		if (!code) return;
+		const mfgHit = mfgMatches(code);
+		const mfgExact = mfgHit.find((m) => String(m.code).toLowerCase() === code.toLowerCase());
+		if (mfgExact || (mfgHit.length === 1)) {
+			addMfgItem(mfgExact || mfgHit[0]);
+			setCodeEntry(""); setCodeSuggestions([]);
+			setTimeout(() => codeInputRef.current?.focus(), 0);
+			return;
+		}
 		try {
 			const { data } = await api.get("/items", {
 				params: { q: code, ...(branchScope ? { branch_id: branchScope } : {}) },
@@ -579,7 +596,7 @@ export default function PosPage() {
 		}
 	};
 	const pickSuggestion = (item) => {
-		addToCart(item);
+		if (item._mfg) addMfgItem(item); else addToCart(item);
 		setCodeEntry("");
 		setCodeSuggestions([]);
 		setTimeout(() => codeInputRef.current?.focus(), 0);
@@ -1239,7 +1256,7 @@ export default function PosPage() {
 															{money(p.selling_price)}
 														</p>
 														<p className="text-[11px] text-slate-400">
-															{Number(p.available_quantity) > 0 ? <>{Number(p.available_quantity)}{" "}{t("pos.available")}</> : <span className="text-rose-500">{t("pos.outOfStock")}{p.other_stores > 0 && <> — {p.other_stores} {t("pos.inOtherStores", { defaultValue: "in other stores (transfer to this branch)" })}</>}</span>}
+															{p._mfg ? <span className="text-amber-600">{t("pos.mfgItems", { defaultValue: "Manufacture item" })}</span> : Number(p.available_quantity) > 0 ? <>{Number(p.available_quantity)}{" "}{t("pos.available")}</> : <span className="text-rose-500">{t("pos.outOfStock")}{p.other_stores > 0 && <> — {p.other_stores} {t("pos.inOtherStores", { defaultValue: "in other stores (transfer to this branch)" })}</>}</span>}
 														</p>
 													</div>
 												</button>
@@ -1249,7 +1266,7 @@ export default function PosPage() {
 								</div>
 </div>
 
-								{isManufactureOrder && (
+								{false && isManufactureOrder && (
 									<div className="mt-3 rounded-xl border border-amber-200 dark:border-amber-900/40 bg-amber-50/50 dark:bg-amber-950/10 p-3">
 										<div className="flex items-center justify-between gap-2 mb-2">
 											<p className="flex items-center gap-1.5 text-xs font-bold text-amber-700 uppercase tracking-wide"><Factory size={13} />{t("pos.mfgItems", { defaultValue: "Manufacture items" })}</p>

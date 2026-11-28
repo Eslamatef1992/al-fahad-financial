@@ -236,6 +236,54 @@ exports.balanceDetails = async (req, res) => {
   res.json(await itemService.getBalanceDetails(req.companyId, req.params.id));
 };
 
+// Drill-down behind the numbers of the yellow stock table.
+//   kind=booked → pending bookings (invoice, client, qty, delivery date)
+//   kind=po     → draft purchase orders containing the item
+//   kind=balance|available → recent stock movements in that store
+// store = 'pool' (main store) | branch id | 'all'
+exports.stockDetail = async (req, res) => {
+  const { QueryTypes } = require('sequelize');
+  const companyId = req.companyId;
+  const itemId = req.params.id;
+  const kind = req.query.kind;
+  const store = req.query.store || 'all';
+  const branchSql = (col) => (store === 'all' ? '' : store === 'pool' ? ` AND ${col} IS NULL` : ` AND ${col} = :store`);
+  const rep = { companyId, itemId, store };
+  if (kind === 'booked') {
+    const rows = await sequelize.query(
+      `SELECT b.quantity, b.delivery_date, i.id AS invoice_id, i.invoice_no, i.date, c.name_en AS client_en, c.name_ar AS client_ar, c.phone,
+              br.name_en AS branch_en, br.name_ar AS branch_ar
+       FROM item_bookings b JOIN invoices i ON i.id = b.invoice_id
+       LEFT JOIN clients c ON c.id = b.client_id LEFT JOIN branches br ON br.id = b.branch_id
+       WHERE b.company_id = :companyId AND b.item_id = :itemId AND b.status = 'pending'${branchSql('b.branch_id')}
+       ORDER BY b.delivery_date NULLS LAST, i.date`,
+      { replacements: rep, type: QueryTypes.SELECT },
+    );
+    return res.json({ kind, rows });
+  }
+  if (kind === 'po') {
+    const rows = await sequelize.query(
+      `SELECT l.quantity, po.id AS po_id, po.po_no, po.date, po.expected_date, s.name_en AS supplier_en, s.name_ar AS supplier_ar,
+              br.name_en AS branch_en, br.name_ar AS branch_ar
+       FROM purchase_order_lines l JOIN purchase_orders po ON po.id = l.purchase_order_id
+       LEFT JOIN suppliers s ON s.id = po.supplier_id LEFT JOIN branches br ON br.id = po.branch_id
+       WHERE po.company_id = :companyId AND l.item_id = :itemId AND po.status = 'draft'${branchSql('po.branch_id')}
+       ORDER BY po.date DESC`,
+      { replacements: rep, type: QueryTypes.SELECT },
+    );
+    return res.json({ kind, rows });
+  }
+  const rows = await sequelize.query(
+    `SELECT t.type, t.date, t.quantity, t.balance_qty_after, t.notes, t.reference_type, t.reference_id,
+            br.name_en AS branch_en, br.name_ar AS branch_ar
+     FROM inventory_transactions t LEFT JOIN branches br ON br.id = t.branch_id
+     WHERE t.company_id = :companyId AND t.item_id = :itemId${branchSql('t.branch_id')}
+     ORDER BY t.date DESC, t.created_at DESC LIMIT 40`,
+    { replacements: rep, type: QueryTypes.SELECT },
+  );
+  res.json({ kind: 'balance', rows });
+};
+
 exports.transactions = async (req, res) => {
   const item = await Item.findOne({ where: { id: req.params.id, company_id: req.companyId } });
   if (!item) return res.status(404).json({ message: 'Item not found' });
