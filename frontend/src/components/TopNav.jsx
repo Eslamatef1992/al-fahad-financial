@@ -7,6 +7,7 @@ import {
   RefreshCw, Boxes, ClipboardList, ArrowRightLeft, Percent, Ruler, Settings2, CalendarClock,
   ShoppingCart, UserCheck, AlertTriangle, Factory, CreditCard, ChevronDown, LayoutGrid,
   Sun, Moon, LogOut, KeyRound, X, Zap, Briefcase, MonitorSmartphone, Hammer, FileBarChart, Undo2, GitMerge,
+  Globe, ShoppingBag, UtensilsCrossed, Dumbbell, DatabaseBackup, LayoutGrid as QuickGridIcon,
 } from 'lucide-react';
 import { useUiStore } from '@/store/uiStore';
 import { useAuthStore } from '@/store/authStore';
@@ -22,13 +23,16 @@ import { ACC_MENU } from '@/pages/accounting/AccountingModule';
 // Navigation is grouped like a typical SaaS top bar: a couple of always-visible
 // links (Dashboard, POS) plus dropdown groups. The "app launcher" grid button
 // opens the same groups as a full-width panel of icon tiles.
-export function buildGroups({ isSuperAdmin, isCompanyAdmin }) {
+export function buildGroups({ isSuperAdmin, isCompanyAdmin, modules = null }) {
   const groups = [
     // POS group (screen + back-office pages) is admin-only; cashiers keep the plain "Point of Sale" link.
     ...(isCompanyAdmin ? [{
       key: 'pos', label: 'pos',
       items: [
         { to: '/pos', icon: ShoppingCart, key: 'pos' },
+        { to: '/pos-retail', icon: ShoppingBag, en: 'Retail POS', ar: 'نقطة بيع التجزئة' },
+        { to: '/pos-restaurant', icon: UtensilsCrossed, en: 'Restaurant POS', ar: 'نقطة بيع المطاعم' },
+        { to: '/pos-gym', icon: Dumbbell, en: 'Gym POS', ar: 'نقطة بيع النادي' },
         ...POS_MENU.flatMap((m) => {
           const it = { to: m.to ? `/pos-module/${m.to}` : '/pos-module', icon: m.icon, en: m.en, ar: m.ar, end: m.end };
           // Delivery schedule sits right after "Pending orders".
@@ -95,8 +99,20 @@ export function buildGroups({ isSuperAdmin, isCompanyAdmin }) {
         ] : []),
       ],
     },
+    // ERP Setting (super admin): website, POS types, users & roles, backup, quick-access features.
+    ...(isSuperAdmin ? [{
+      key: 'erp', label: 'groupErp',
+      items: [
+        { to: '/erp-settings/website', icon: Globe, en: 'Website Configuration', ar: 'إعدادات الموقع' },
+        { to: '/erp-settings/pos-types', icon: MonitorSmartphone, en: 'POS Type', ar: 'نوع نقطة البيع' },
+        { to: '/erp-settings/roles', icon: ShieldCheck, en: 'Users & Roles Permission', ar: 'المستخدمون والصلاحيات' },
+        { to: '/erp-settings/backup', icon: DatabaseBackup, en: 'Backup & Restore', ar: 'النسخ الاحتياطي والاستعادة' },
+        { to: '/erp-settings/quick-access', icon: QuickGridIcon, en: 'Quick Access Dashboard Features', ar: 'ميزات لوحة الوصول السريع' },
+      ],
+    }] : []),
   ];
-  return groups;
+  // Per-user module access: hide the groups of modules this user was not granted.
+  return Array.isArray(modules) ? groups.filter((g) => !['pos', 'sales', 'inventory', 'accounting', 'more'].includes(g.key) || modules.includes(g.key)) : groups;
 }
 
 export const itemLabel = (t, isAr, item) => (item.en ? (isAr ? item.ar : item.en) : t(`nav.${item.key}`));
@@ -115,9 +131,10 @@ export default function TopNav() {
   const [pwOpen, setPwOpen] = useState(false);
   const rootRef = useRef(null);
 
+  const modules = activeCompany?.module_access ?? null;
   const groups = useMemo(
-    () => buildGroups({ isSuperAdmin: user?.role === 'super_admin', isCompanyAdmin }),
-    [user?.role, isCompanyAdmin],
+    () => buildGroups({ isSuperAdmin: user?.role === 'super_admin', isCompanyAdmin, modules }),
+    [user?.role, isCompanyAdmin, modules],
   );
 
   // Close any open menu on navigation or when clicking outside the header.

@@ -58,6 +58,10 @@ import BookingsPage from '@/pages/bookings/BookingsPage';
 import PosPage from '@/pages/pos/PosPage';
 import PosInvoicesPage from '@/pages/pos/PosInvoicesPage';
 import PosCashiersPage from '@/pages/pos/PosCashiersPage';
+import RetailPosPage from '@/pages/pos/RetailPosPage';
+import PosTypeSoonPage from '@/pages/pos/PosTypeSoonPage';
+import ErpSettingsPage from '@/pages/erp/ErpSettingsPage';
+import PublicStorePage from '@/pages/store/PublicStorePage';
 import AccountingModule from '@/pages/accounting/AccountingModule';
 import { AccDashboard, AccIncome, AccExpense, AccOnline, AccJournal, AccSettings } from '@/pages/accounting/AccountingPages';
 import RecurringVouchersPage from '@/pages/accounting/RecurringVouchersPage';
@@ -88,8 +92,12 @@ export default function App() {
     posOnly ? (
       <Routes>
         <Route path="/pos-login" element={<Navigate to="/pos" replace />} />
+        <Route path="/store/:slug" element={<PublicStorePage />} />
         <Route element={<PosOnlyLayout />}>
           <Route path="/pos" element={<PosPage />} />
+          <Route path="/pos-retail" element={<RetailPosPage />} />
+          <Route path="/pos-restaurant" element={<PosTypeSoonPage type="restaurant" />} />
+          <Route path="/pos-gym" element={<PosTypeSoonPage type="gym" />} />
           <Route path="/pos/invoices" element={<PosInvoicesPage />} />
           <Route path="/invoices/:id" element={<InvoiceDetailPage />} />
           <Route path="/clients/:id/statement" element={<ClientStatementPage />} />
@@ -102,6 +110,7 @@ export default function App() {
     <Routes>
       <Route path="/login" element={isPosHost() ? <Navigate to="/pos-login" replace /> : <Login />} />
       <Route path="/pos-login" element={<PosLogin />} />
+      <Route path="/store/:slug" element={<PublicStorePage />} />
       {isPosHost() && <Route path="/" element={<Navigate to="/pos-login" replace />} />}
 
       <Route element={<ProtectedRoute />}>
@@ -150,6 +159,11 @@ export default function App() {
           <Route path="/manufacture-items" element={<ManufactureItemsPage />} />
           <Route path="/bookings" element={<BookingsPage />} />
           <Route path="/pos" element={<PosPage />} />
+          <Route path="/pos-retail" element={<RetailPosPage />} />
+          <Route path="/pos-restaurant" element={<PosTypeSoonPage type="restaurant" />} />
+          <Route path="/pos-gym" element={<PosTypeSoonPage type="gym" />} />
+          <Route path="/erp-settings" element={<ErpSettingsPage />} />
+          <Route path="/erp-settings/:tab" element={<ErpSettingsPage />} />
           <Route path="/pos/invoices" element={<PosInvoicesPage />} />
           <Route path="/pos-cashiers" element={<PosCashiersPage />} />
           <Route path="/accounting" element={<AccountingModule />}>

@@ -1,7 +1,7 @@
 const bcrypt = require('bcryptjs');
 const { User, Company, UserCompany } = require('../models');
 
-const include = [{ model: Company, as: 'companies', through: { attributes: ['role'] } }];
+const include = [{ model: Company, as: 'companies', through: { attributes: ['role', 'module_access'] } }];
 
 // Super-admin only: manage all users across the whole group.
 exports.list = async (req, res) => {
@@ -83,6 +83,19 @@ exports.assignCompany = async (req, res) => {
 exports.removeCompany = async (req, res) => {
   const deleted = await UserCompany.destroy({ where: { user_id: req.params.id, company_id: req.params.companyId } });
   if (!deleted) return res.status(404).json({ message: 'Assignment not found' });
+  const updated = await User.findByPk(req.params.id, { include, attributes: { exclude: ['password_hash'] } });
+  res.json(updated);
+};
+
+// Super-admin: restrict which modules a user may use inside one company (null = everything their role allows).
+exports.setModules = async (req, res) => {
+  const { MODULES } = require('../middleware/moduleAccess');
+  const { modules } = req.body;
+  const uc = await UserCompany.findOne({ where: { user_id: req.params.id, company_id: req.params.companyId } });
+  if (!uc) return res.status(404).json({ message: 'Assignment not found' });
+  if (modules !== null && !(Array.isArray(modules) && modules.every((m) => MODULES.includes(m)))) return res.status(400).json({ message: 'Invalid modules' });
+  uc.module_access = modules;
+  await uc.save();
   const updated = await User.findByPk(req.params.id, { include, attributes: { exclude: ['password_hash'] } });
   res.json(updated);
 };

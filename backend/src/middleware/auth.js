@@ -1,5 +1,6 @@
 const jwt = require('jsonwebtoken');
 const { User, UserCompany } = require('../models');
+const { isBlocked } = require('./moduleAccess');
 
 async function requireAuth(req, res, next) {
   try {
@@ -16,7 +17,7 @@ async function requireAuth(req, res, next) {
       // POS-only session (pos.<domain>): locked to its branch and kept away from back-office APIs.
       req.posOnly = true; req.posBranchId = payload.pb || null; req.posSalespersonId = payload.sp || null;
       const url = req.originalUrl || '';
-      const blocked = /^\/api\/(users|companies|accounts|cost-centers|ledger|reports|audit-logs|pos-operators|employees|employee-leaves|vehicles|suppliers|purchase-orders|recurring-invoices|recurring-vouchers|stock-transfers|inventory-reports|damages|sales-targets|manufacture-orders|units|item-categories|auth\/register)(\/|\?|$)/.test(url);
+      const blocked = /^\/api\/(users|companies|accounts|cost-centers|ledger|reports|audit-logs|pos-operators|erp-settings|employees|employee-leaves|vehicles|suppliers|purchase-orders|recurring-invoices|recurring-vouchers|stock-transfers|inventory-reports|damages|sales-targets|manufacture-orders|units|item-categories|auth\/register)(\/|\?|$)/.test(url);
       if (blocked || (/^\/api\/(vouchers|financial-settings)/.test(url) && req.method !== 'GET')) return res.status(403).json({ message: 'Not available for POS sign-ins' });
     }
     next();
@@ -41,6 +42,7 @@ async function requireCompany(req, res, next) {
 
     req.companyId = companyId;
     req.companyRole = access.role;
+    if (isBlocked(req.originalUrl || '', req.method, access.module_access)) return res.status(403).json({ message: 'You do not have access to this module.' });
     next();
   } catch (err) {
     return res.status(500).json({ message: 'Company resolution failed' });

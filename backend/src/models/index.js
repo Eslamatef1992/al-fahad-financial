@@ -54,6 +54,7 @@ const ItemDamage = require('./ItemDamage')(sequelize, DataTypes);
 const Manufacturer = require('./Manufacturer')(sequelize, DataTypes);
 const PaymentMethod = require('./PaymentMethod')(sequelize, DataTypes);
 const PosOperator = require('./PosOperator')(sequelize, DataTypes);
+const CompanySetting = require('./CompanySetting')(sequelize, DataTypes);
 
 // ---- Associations ----
 
@@ -288,6 +289,7 @@ module.exports = {
   ManufactureItemPrice,
   SalesPerson,
   PosOperator,
+  CompanySetting,
   SalesTarget,
   WarrantyClaim,
   Account,

@@ -23,7 +23,7 @@ exports.login = async (req, res) => {
     ? (await Company.findAll({ where: { is_active: true } })).map((c) => ({ ...c.toJSON(), company_role: 'admin' }))
     : (await UserCompany.findAll({ where: { user_id: user.id }, include: [Company] }))
         .filter((uc) => uc.Company && uc.Company.is_active)
-        .map((uc) => ({ ...uc.Company.toJSON(), company_role: uc.role }));
+        .map((uc) => ({ ...uc.Company.toJSON(), company_role: uc.role, module_access: uc.module_access || null }));
 
   res.json({
     token: signToken(user),
@@ -39,7 +39,7 @@ exports.me = async (req, res) => {
     ? (await Company.findAll({ where: { is_active: true } })).map((c) => ({ ...c.toJSON(), company_role: 'admin' }))
     : (await UserCompany.findAll({ where: { user_id: req.user.id }, include: [Company] }))
         .filter((uc) => uc.Company && uc.Company.is_active)
-        .map((uc) => ({ ...uc.Company.toJSON(), company_role: uc.role }));
+        .map((uc) => ({ ...uc.Company.toJSON(), company_role: uc.role, module_access: uc.module_access || null }));
 
   res.json({ user: req.user, companies });
 };

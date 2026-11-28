@@ -3,7 +3,7 @@
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { Op } = require('sequelize');
-const { User, UserCompany, Company, Branch, SalesPerson, PosOperator } = require('../models');
+const { User, UserCompany, Company, Branch, SalesPerson, PosOperator, CompanySetting } = require('../models');
 
 const bad = (m, s = 400) => { const e = new Error(m); e.status = s; return e; };
 
@@ -23,9 +23,11 @@ function signPosToken(user, { branch_id, salesperson_id }) {
 
 async function session(user, company, branch, salesperson_id, label) {
   user.last_login_at = new Date(); await user.save();
+  const cfg = (await CompanySetting.findOne({ where: { company_id: company.id, key: 'pos_types' } }))?.value || {};
+  const posType = (cfg.branches || {})[branch.id] || cfg.default || 'sales';
   return {
     token: signPosToken(user, { branch_id: branch.id, salesperson_id }),
-    user: { id: user.id, name: label || user.name, email: user.email, role: user.role, preferred_lang: user.preferred_lang, pos_only: true, pos_branch_id: branch.id, pos_salesperson_id: salesperson_id || null },
+    user: { id: user.id, name: label || user.name, email: user.email, role: user.role, preferred_lang: user.preferred_lang, pos_only: true, pos_type: posType, pos_branch_id: branch.id, pos_salesperson_id: salesperson_id || null },
     companies: [{ ...company.toJSON(), company_role: 'viewer' }],
   };
 }

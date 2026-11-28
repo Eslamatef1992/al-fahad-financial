@@ -10,5 +10,6 @@ router.put('/:id', ctrl.update);
 router.put('/:id/password', ctrl.resetPassword);
 router.post('/:id/companies', ctrl.assignCompany);
 router.delete('/:id/companies/:companyId', ctrl.removeCompany);
+router.put('/:id/companies/:companyId/modules', ctrl.setModules);
 
 module.exports = router;

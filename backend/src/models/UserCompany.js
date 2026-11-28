@@ -13,5 +13,7 @@ module.exports = (sequelize, DataTypes) => {
     // at operator level — see posService.resolvePosAccess).
     pos_role: { type: DataTypes.ENUM('none', 'cashier', 'operator'), defaultValue: 'none' },
     pos_permissions: { type: DataTypes.JSONB, defaultValue: [] },
+    // Which modules this user may use in this company (subset of pos/sales/inventory/accounting/more). null = all, per role.
+    module_access: { type: DataTypes.JSONB, allowNull: true },
   }, { tableName: 'user_companies' });
 };

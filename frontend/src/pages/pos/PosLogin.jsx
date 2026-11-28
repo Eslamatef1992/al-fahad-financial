@@ -52,7 +52,8 @@ export default function PosLogin() {
       setSession(data.token, data.user);
       setCompanies(data.companies || []);
       if (data.companies?.[0]) setActiveCompany(data.companies[0]);
-      navigate('/pos');
+      const pt = data.user?.pos_type;
+      navigate(pt === 'retail' ? '/pos-retail' : pt === 'restaurant' ? '/pos-restaurant' : pt === 'gym' ? '/pos-gym' : '/pos');
     } catch { /* toast from interceptor */ } finally { setLoading(false); }
   };
 
