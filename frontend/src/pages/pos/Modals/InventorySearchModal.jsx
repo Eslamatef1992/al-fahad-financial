@@ -21,7 +21,7 @@ export default function InventorySearchModal({
 				onClick={onClose}
 			/>
 			<div className="fixed z-50 inset-0 flex items-center justify-center p-4">
-				<div className="card p-4 max-w-4xl w-full max-h-[85vh] flex flex-col">
+				<div className="card p-4 max-w-5xl w-full max-h-[85vh] flex flex-col">
 					<div className="flex items-center justify-between mb-3">
 						<p className="font-bold text-navy-900 dark:text-white flex items-center gap-2">
 							<Boxes size={16} />
@@ -56,33 +56,37 @@ export default function InventorySearchModal({
 							autoFocus
 						/>
 					</div>
-					<div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-1.5 overflow-y-auto pe-1">
-						{products.map((p) => (
-							<button
-								key={p.id}
-								onClick={() => addToCart(p)}
-								disabled={Number(p.available_quantity) <= 0}
-								className="card p-1.5 text-start hover:shadow-md transition-shadow disabled:opacity-40 disabled:cursor-not-allowed">
-								<p className="font-semibold text-xs text-navy-900 dark:text-white truncate leading-tight">
-									{p.name_en}
-								</p>
-								<p className="text-[10px] text-slate-400 truncate">{p.code}</p>
-								<div className="flex items-center justify-between mt-1">
-									<span className="font-bold text-xs text-navy-900 dark:text-white">
-										{money(p.selling_price)}
-									</span>
-									<span
-										className={`text-[9px] px-1 py-0.5 rounded-full ${Number(p.available_quantity) > 0 ? "bg-emerald-50 text-emerald-600" : "bg-red-50 text-red-500"}`}>
-										{Number(p.available_quantity)} {t("pos.available")}
-									</span>
-								</div>
-								{Number(p.booked_quantity) > 0 && (
-									<p className="text-[9px] text-amber-500 mt-0.5">
-										{Number(p.booked_quantity)} {t("items.booked")}
+					<div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 overflow-y-auto pe-1 pb-1">
+						{products.map((p) => {
+							const av = Number(p.available_quantity);
+							const out = av <= 0;
+							const low = !out && av <= 5;
+							const tone = out ? "bg-rose-500" : low ? "bg-amber-500" : "bg-emerald-500";
+							return (
+								<button
+									key={p.id}
+									onClick={() => addToCart(p)}
+									disabled={out}
+									className="group relative flex flex-col text-start rounded-2xl border border-slate-200 dark:border-navy-700 bg-white dark:bg-navy-900 p-3 min-h-[112px] hover:border-indigo-400 hover:shadow-md transition disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:border-slate-200 disabled:hover:shadow-none">
+									<p className="font-semibold text-[13px] leading-snug text-navy-900 dark:text-white line-clamp-2 min-h-[2.4em]" title={p.name_en}>
+										{p.name_en}
 									</p>
-								)}
-							</button>
-						))}
+									<p className="mt-0.5 text-[11px] font-mono text-slate-400 truncate">{p.code}</p>
+									<div className="mt-auto pt-2 flex items-end justify-between gap-2">
+										<span className="text-base font-extrabold text-navy-900 dark:text-white tabular-nums">{money(p.selling_price)}</span>
+										<span className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 dark:text-slate-300 tabular-nums" title={t("pos.available")}>
+											<span className={`w-2 h-2 rounded-full ${tone}`} />
+											{out ? t("pos.outOfStock") : av}
+										</span>
+									</div>
+									{Number(p.booked_quantity) > 0 && (
+										<span className="absolute top-2 end-2 text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-amber-50 text-amber-600 dark:bg-amber-950/40">
+											{Number(p.booked_quantity)} {t("items.booked")}
+										</span>
+									)}
+								</button>
+							);
+						})}
 						{!products.length && (
 							<p className="col-span-full text-center text-sm text-slate-400 py-8">
 								{t("pos.noProducts")}
