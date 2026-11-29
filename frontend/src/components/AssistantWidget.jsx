@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Bot, X, Send, RotateCcw, ChevronRight, Sparkles } from 'lucide-react';
+import { Bot, X, Send, RotateCcw, ChevronRight, Sparkles, ShoppingCart, UserSearch, FileSearch, BarChart3, Boxes, TrendingUp, UserPlus, Truck } from 'lucide-react';
+import { useAuthStore } from '@/store/authStore';
 import api from '@/api/client';
 
 const NEW_CLIENT_RE = /(new|add|create)\s+(client|customer)|عميل جديد|اضافة عميل|إضافة عميل|انشاء عميل|إنشاء عميل/i;
@@ -13,6 +14,8 @@ export default function AssistantWidget() {
   const isAr = i18n.language?.startsWith('ar');
   const L = (en, ar) => (isAr ? ar : en);
   const navigate = useNavigate();
+  const posOnly = !!useAuthStore((s) => s.user?.pos_only);
+  const [mode, setMode] = useState(null); // 'client' | 'invoice' | 'item' — what the next typed text is searched as
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [text, setText] = useState('');
@@ -22,8 +25,31 @@ export default function AssistantWidget() {
   const inputRef = useRef(null);
 
   const botSay = (m) => setMsgs((prev) => [...prev, { from: 'bot', ...m }]);
-  const reset = () => { setMsgs([]); setFlow(null); greet(); };
-  const greet = () => api.post('/assistant/ask', { text: 'help', lang: isAr ? 'ar' : 'en' }).then((r) => setMsgs([{ from: 'bot', ...r.data }])).catch(() => {});
+  const reset = () => { setMsgs([]); setFlow(null); setMode(null); greet(); };
+  const greet = () => api.post('/assistant/ask', { text: 'help', lang: isAr ? 'ar' : 'en' }).then((r) => setMsgs([{ from: 'bot', ...r.data, suggestions: [], chips: true }])).catch(() => {});
+
+  // Ready-made starting actions shown under the greeting.
+  const REPORT_LINKS = [
+    { to: '/inventory/reports?r=stocktake', label: L('Stocktake (الجرد)', 'الجرد') },
+    { to: '/inventory/reports', label: L('Stock reports', 'تقارير المخزون') },
+    { to: '/reports/profit-and-loss', label: L('Profit & loss', 'الأرباح والخسائر') },
+    { to: '/reports/balance-sheet', label: L('Balance sheet', 'الميزانية العمومية') },
+    { to: '/reports/trial-balance', label: L('Trial balance', 'ميزان المراجعة') },
+    { to: '/pos-module/balances', label: L('Client balances', 'أرصدة العملاء') },
+    { to: '/pos-module/receipts', label: L('Receipt vouchers', 'سندات القبض') },
+    { to: '/invoices/sales', label: L('Sales invoices', 'فواتير المبيعات') },
+  ];
+  const CHIPS = [
+    { icon: ShoppingCart, label: L('Open POS', 'افتح نقطة البيع'), run: () => go('/pos') },
+    { icon: UserSearch, label: L('Search Client', 'ابحث عن عميل'), run: () => startMode('client', L('Type the client name, phone or code.', 'اكتب اسم العميل أو هاتفه أو كوده.')) },
+    { icon: FileSearch, label: L('Search Invoice', 'ابحث عن فاتورة'), run: () => startMode('invoice', L('Type the invoice number, e.g. INV-000039 or just 39.', 'اكتب رقم الفاتورة مثل INV-000039 أو 39 فقط.')) },
+    ...(posOnly ? [] : [{ icon: BarChart3, label: L('Reports', 'التقارير'), run: () => { setMsgs((p) => [...p, { from: 'me', reply: L('Reports', 'التقارير') }, { from: 'bot', reply: L('Which report do you need?', 'أي تقرير تريد؟'), links: REPORT_LINKS }]); } }]),
+    { icon: Boxes, label: L('Item stock', 'مخزون صنف'), run: () => startMode('item', L('Type the item name or code.', 'اكتب اسم الصنف أو كوده.')) },
+    ...(posOnly ? [] : [{ icon: TrendingUp, label: L("Today's sales", 'مبيعات اليوم'), run: () => send(L("Today's sales", 'مبيعات اليوم')) }]),
+    { icon: Truck, label: L('Delivery schedule', 'جدول التسليم'), run: () => go('/delivery-schedule') },
+    { icon: UserPlus, label: L('New client', 'عميل جديد'), run: () => send(L('New client', 'عميل جديد')) },
+  ];
+  const startMode = (m, prompt) => { setMode(m); setMsgs((p) => [...p, { from: 'bot', reply: prompt }]); setTimeout(() => inputRef.current?.focus(), 50); };
 
   useEffect(() => { if (open && !msgs.length) greet(); if (open) setTimeout(() => inputRef.current?.focus(), 50); }, [open]); // eslint-disable-line
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [msgs, busy, open]);
@@ -62,10 +88,13 @@ export default function AssistantWidget() {
     setText('');
     setMsgs((prev) => [...prev, { from: 'me', reply: input }]);
     if (flow) return runFlow(input);
+    const activeMode = mode;
+    if (activeMode) setMode(null);
     if (NEW_CLIENT_RE.test(input)) { setFlow({ step: 'name_en', data: {} }); return botSay({ reply: `${ask('name_en')}\n${L('Type back, skip or cancel any time.', 'اكتب رجوع أو تخطي أو إلغاء في أي وقت.')}` }); }
     setBusy(true);
     try {
-      const { data } = await api.post('/assistant/ask', { text: input, lang: isAr ? 'ar' : 'en' });
+      const prefix = activeMode === 'client' ? 'client ' : activeMode === 'invoice' ? 'invoice ' : activeMode === 'item' ? 'stock of ' : '';
+      const { data } = await api.post('/assistant/ask', { text: `${prefix}${input}`, lang: isAr ? 'ar' : 'en' });
       botSay(data);
     } catch { botSay({ reply: L('Sorry, I could not reach the server.', 'عذراً، تعذّر الاتصال بالخادم.') }); }
     finally { setBusy(false); }
@@ -114,6 +143,15 @@ export default function AssistantWidget() {
                     ))}
                   </div>
                 )}
+                {m.chips && (
+                  <div className="grid grid-cols-2 gap-2 w-full">
+                    {CHIPS.map((c) => (
+                      <button key={c.label} onClick={c.run} className="flex items-center gap-2 text-start text-sm font-semibold px-3 py-2.5 rounded-xl border border-indigo-100 dark:border-navy-700 bg-white dark:bg-navy-900 text-indigo-700 dark:text-sky-300 hover:border-indigo-400 hover:bg-indigo-50 transition-colors">
+                        <c.icon size={16} className="shrink-0" /><span className="min-w-0">{c.label}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
                 {m.suggestions?.length > 0 && (
                   <div className="flex flex-wrap gap-1.5">
                     {m.suggestions.map((s) => (
@@ -130,7 +168,7 @@ export default function AssistantWidget() {
           <form onSubmit={(e) => { e.preventDefault(); send(); }} className="p-3 border-t border-slate-100 dark:border-navy-800 flex items-center gap-2 bg-white dark:bg-navy-900">
             <input
               ref={inputRef} value={text} onChange={(e) => setText(e.target.value)} className="input flex-1"
-              placeholder={flow ? L('Type your answer…', 'اكتب إجابتك…') : L('Ask me anything…', 'اسألني أي شيء…')}
+              placeholder={flow ? L('Type your answer…', 'اكتب إجابتك…') : mode === 'client' ? L('Client name, phone or code…', 'اسم العميل أو الهاتف أو الكود…') : mode === 'invoice' ? L('Invoice number…', 'رقم الفاتورة…') : mode === 'item' ? L('Item name or code…', 'اسم الصنف أو كوده…') : L('Ask me anything…', 'اسألني أي شيء…')}
             />
             <button type="submit" disabled={busy || !text.trim()} className="w-11 h-11 rounded-xl bg-gradient-to-br from-indigo-600 to-sky-500 text-white flex items-center justify-center disabled:opacity-50">
               <Send size={18} className="rtl:-scale-x-100" />
