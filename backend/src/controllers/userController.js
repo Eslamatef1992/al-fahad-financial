@@ -20,7 +20,8 @@ exports.get = async (req, res) => {
 };
 
 exports.create = async (req, res) => {
-  const { name, email, phone, password, role, companyIds, companyRole } = req.body;
+  const { name, phone, password, role, companyIds, companyRole } = req.body;
+  const email = String(req.body.email || '').trim().toLowerCase();
   const existing = await User.findOne({ where: { email } });
   if (existing) return res.status(400).json({ message: 'A user with this email already exists' });
 
@@ -40,7 +41,16 @@ exports.update = async (req, res) => {
   if (!user) return res.status(404).json({ message: 'User not found' });
 
   const { name, phone, role, is_active, preferred_lang } = req.body;
+  let newEmail;
+  if (req.body.email !== undefined) {
+    const email = String(req.body.email).trim().toLowerCase();
+    if (!email) return res.status(400).json({ message: 'Email is required' });
+    const clash = await User.findOne({ where: { email } });
+    if (clash && clash.id !== user.id) return res.status(400).json({ message: 'A user with this email already exists' });
+    newEmail = email;
+  }
   await user.update({
+    ...(newEmail && { email: newEmail }),
     ...(name !== undefined && { name }),
     ...(phone !== undefined && { phone }),
     ...(role !== undefined && { role }),

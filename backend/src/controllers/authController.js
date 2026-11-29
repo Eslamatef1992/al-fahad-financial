@@ -1,6 +1,6 @@
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
-const { User, Company, UserCompany } = require('../models');
+const { sequelize, User, Company, UserCompany } = require('../models');
 
 function signToken(user) {
   return jwt.sign({ sub: user.id, role: user.role }, process.env.JWT_SECRET, {
@@ -10,10 +10,11 @@ function signToken(user) {
 
 exports.login = async (req, res) => {
   const { email, password } = req.body;
-  const user = await User.findOne({ where: { email } });
+  // Case-insensitive, whitespace-tolerant email match (people type Admin@x.com vs admin@x.com).
+  const user = await User.findOne({ where: sequelize.where(sequelize.fn('lower', sequelize.col('email')), String(email || '').trim().toLowerCase()) });
   if (!user || !user.is_active) return res.status(401).json({ message: 'Invalid credentials' });
 
-  const ok = await bcrypt.compare(password, user.password_hash);
+  const ok = await bcrypt.compare(String(password || ''), user.password_hash);
   if (!ok) return res.status(401).json({ message: 'Invalid credentials' });
 
   user.last_login_at = new Date();
