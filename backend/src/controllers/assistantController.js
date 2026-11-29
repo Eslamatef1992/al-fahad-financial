@@ -1,7 +1,8 @@
 // In-app assistant: understands short English/Arabic requests, runs real searches (invoices, clients, items,
 // sales, balances) scoped to the signed-in company and answers with links that open the right page.
 const { Op } = require('sequelize');
-const { Invoice, Client, Item } = require('../models');
+const { sequelize, Invoice, Client, Item } = require('../models');
+const { clientBalanceMap } = require('../services/clientBalance');
 const itemService = require('../services/itemService');
 const { runInsights } = require('../services/assistantInsights');
 
@@ -86,14 +87,47 @@ async function findInvoices(companyId, term) {
 }
 
 async function dueByClient(companyId, clientIds) {
-  if (!clientIds.length) return {};
-  const rows = await Invoice.findAll({
-    where: { company_id: companyId, type: 'sales', client_id: { [Op.in]: clientIds }, status: { [Op.in]: ['posted', 'partially_paid'] } },
-    attributes: ['client_id', 'total', 'paid_total'], raw: true,
-  });
-  const out = {};
-  rows.forEach((r) => { const d = Number(r.total) - Number(r.paid_total || 0); if (d > 0.0005) out[r.client_id] = (out[r.client_id] || 0) + d; });
-  return out;
+  return clientBalanceMap(companyId, clientIds);
+}
+
+// Short written brief of one client: balance, totals, last/open invoices.
+async function clientBrief(companyId, c, L, nm) {
+  const bal = (await clientBalanceMap(companyId, [c.id]))[c.id] || 0;
+  const [st] = await sequelize.query(
+    "SELECT COUNT(*) AS n, COALESCE(SUM(total),0) AS total, COALESCE(SUM(paid_total),0) AS paid, MAX(date) AS last FROM invoices WHERE company_id = :c AND client_id = :id AND type = 'sales' AND status IN ('posted','partially_paid','paid')",
+    { replacements: { c: companyId, id: c.id }, type: sequelize.QueryTypes.SELECT },
+  );
+  const open = await Invoice.findAll({ where: { company_id: companyId, client_id: c.id, type: 'sales', status: { [Op.in]: ['posted', 'partially_paid'] } }, order: [['date', 'DESC']], limit: 4 });
+  const reply = [
+    `${nm(c.name_en, c.name_ar)} (${c.code})${c.phone ? ` — ${c.phone}` : ''}`,
+    `${L('Balance', 'الرصيد')}: ${bal > 0 ? L(`${n3(bal)} due from the client`, `${n3(bal)} مستحق على العميل`) : bal < 0 ? L(`${n3(-bal)} credit in the client's favour`, `${n3(-bal)} رصيد دائن للعميل`) : L('0.000 (settled)', '0.000 (مسدد)')}`,
+    `${L('Invoices', 'الفواتير')}: ${st.n} · ${L('invoiced', 'إجمالي')} ${n3(st.total)} · ${L('paid', 'مدفوع')} ${n3(st.paid)}`,
+    st.last ? `${L('Last invoice', 'آخر فاتورة')}: ${st.last}` : '',
+  ].filter(Boolean).join('\n');
+  return {
+    reply,
+    links: [
+      { to: `/clients/${c.id}/statement`, label: L('Open account statement', 'فتح كشف الحساب') },
+      ...open.map((r) => ({ to: `/invoices/${r.id}`, label: `${r.invoice_no} — ${n3(r.total)}`, sub: L(`Due ${n3(Number(r.total) - Number(r.paid_total || 0))} · ${r.date}`, `مستحق ${n3(Number(r.total) - Number(r.paid_total || 0))} · ${r.date}`) })),
+    ],
+  };
+}
+
+// Short written brief of one invoice.
+async function invoiceBrief(companyId, inv, L, nm) {
+  const lines = await sequelize.query('SELECT description, quantity, line_total FROM invoice_lines WHERE invoice_id = :id ORDER BY line_order, created_at LIMIT 8', { replacements: { id: inv.id }, type: sequelize.QueryTypes.SELECT });
+  const [br] = inv.branch_id ? await sequelize.query('SELECT name_en, name_ar FROM branches WHERE id = :id', { replacements: { id: inv.branch_id }, type: sequelize.QueryTypes.SELECT }) : [];
+  const due = Number(inv.total) - Number(inv.paid_total || 0);
+  const reply = [
+    `${inv.invoice_no} — ${inv.date} — ${inv.status}`,
+    `${L('Client', 'العميل')}: ${inv.client ? nm(inv.client.name_en, inv.client.name_ar) : L('Walk-in', 'عميل نقدي')}${br ? ` · ${L('Branch', 'الفرع')}: ${nm(br.name_en, br.name_ar)}` : ''}`,
+    `${L('Total', 'الإجمالي')} ${n3(inv.total)} · ${L('paid', 'مدفوع')} ${n3(inv.paid_total)} · ${L('due', 'متبقي')} ${n3(due > 0 ? due : 0)}`,
+    inv.delivery_date ? `${L('Delivery', 'التسليم')}: ${inv.delivery_date}${inv.delivery_status ? ` (${inv.delivery_status})` : ''}` : '',
+    lines.length ? `${L('Items', 'الأصناف')}:\n` + lines.map((l) => `• ${l.description} × ${Number(l.quantity)} = ${n3(l.line_total)}`).join('\n') : '',
+  ].filter(Boolean).join('\n');
+  const links = [{ to: `/invoices/${inv.id}`, label: L('Open invoice', 'فتح الفاتورة') }];
+  if (inv.client_id) links.push({ to: `/clients/${inv.client_id}/statement`, label: L('Client account statement', 'كشف حساب العميل') });
+  return { reply, links };
 }
 
 async function findClients(companyId, term) {
@@ -132,6 +166,7 @@ exports.ask = async (req, res) => {
       const term = invMatch ? invMatch[0] : t.match(/\d+/)[0];
       const rows = await findInvoices(companyId, term);
       if (!rows.length) return out(L(`I couldn't find an invoice matching "${term}".`, `لم أجد فاتورة تطابق "${term}".`), [], suggestionsFor(L, posOnly));
+      if (rows.length === 1) { const b = await invoiceBrief(companyId, rows[0], L, nm); return out(b.reply, b.links); }
       return out(
         L(`Found ${rows.length} invoice${rows.length > 1 ? 's' : ''}:`, `وجدت ${rows.length} فاتورة:`),
         rows.map((r) => ({ to: `/invoices/${r.id}`, label: `${r.invoice_no} — ${r.date} — ${n3(r.total)}${r.client ? ` — ${nm(r.client.name_en, r.client.name_ar)}` : ''}`, sub: r.status })),
@@ -156,6 +191,7 @@ exports.ask = async (req, res) => {
       if (!term) return out(L('Which client? Type a name or phone, e.g. "balance Ahmed".', 'أي عميل؟ اكتب الاسم أو الهاتف، مثلاً "رصيد أحمد".'), [{ to: '/pos-module/balances', label: L('All client balances', 'أرصدة كل العملاء') }]);
       const clients = await findClients(companyId, term);
       if (!clients.length) return out(L(`No client matches "${term}".`, `لا يوجد عميل يطابق "${term}".`), [{ to: '/clients', label: L('Open clients list', 'فتح قائمة العملاء') }]);
+      if (clients.length === 1) { const b = await clientBrief(companyId, clients[0], L, nm); return out(b.reply, b.links); }
       const due = await dueByClient(companyId, clients.map((c) => c.id));
       return out(
         L(`Found ${clients.length} client${clients.length > 1 ? 's' : ''} (tap to open the account statement):`, `وجدت ${clients.length} عميل (اضغط لفتح كشف الحساب):`),
@@ -195,6 +231,9 @@ exports.ask = async (req, res) => {
     const term = strip(t, FILLER);
     if (term.length >= 2) {
       const [clients, invoices] = await Promise.all([findClients(companyId, term), findInvoices(companyId, term)]);
+      // A bare client number / phone / code or invoice number that matches exactly one record → show its brief.
+      if (clients.length === 1 && !invoices.length) { const b = await clientBrief(companyId, clients[0], L, nm); return out(b.reply, b.links); }
+      if (invoices.length === 1 && !clients.length) { const full = await Invoice.findByPk(invoices[0].id, { include: [{ model: Client, as: 'client', attributes: ['name_en', 'name_ar'] }] }); const b = await invoiceBrief(companyId, full, L, nm); return out(b.reply, b.links); }
       const links = [
         ...invoices.slice(0, 3).map((r) => ({ to: `/invoices/${r.id}`, label: `${r.invoice_no} — ${n3(r.total)}` })),
         ...clients.slice(0, 3).map((c) => ({ to: `/clients/${c.id}/statement`, label: nm(c.name_en, c.name_ar) })),

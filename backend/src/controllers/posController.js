@@ -132,16 +132,6 @@ exports.nextInvoiceNo = async (req, res) => {
 };
 
 exports.clientBalances = async (req, res) => {
-  const { Invoice } = require('../models');
-  const { Op } = require('sequelize');
-  const rows = await Invoice.findAll({
-    where: { company_id: req.companyId, type: 'sales', client_id: { [Op.ne]: null }, status: { [Op.in]: ['posted', 'partially_paid'] } },
-    attributes: ['client_id', 'total', 'paid_total'], raw: true,
-  });
-  const out = {};
-  for (const r of rows) {
-    const due = Number(r.total) - Number(r.paid_total || 0);
-    if (due > 0.0005) out[r.client_id] = Math.round(((out[r.client_id] || 0) + due) * 1000) / 1000;
-  }
-  res.json(out);
+  const { clientBalanceMap } = require('../services/clientBalance');
+  res.json(await clientBalanceMap(req.companyId));
 };

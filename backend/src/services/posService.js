@@ -165,8 +165,14 @@ async function createSale(companyId, userId, posProfile, payload) {
     let lineMfr = mi.manufacturer_id || null;
     if (l.manufacturer_id) {
       const quote = await ManufactureItemPrice.findOne({ where: { item_id: mi.id, manufacturer_id: l.manufacturer_id } });
-      if (!quote) throw badRequest('That manufacturer has no price for this item');
-      unitCost = Number(quote.cost_price || 0); lineMfr = quote.manufacturer_id;
+      if (quote) { unitCost = Number(quote.cost_price || 0); lineMfr = quote.manufacturer_id; }
+      else {
+        // No per-manufacturer quote: fall back to the item's own default cost when the item has no quotes at all
+        // (or the chosen manufacturer is its default one); only reject when other manufacturers ARE quoted.
+        const quoted = await ManufactureItemPrice.count({ where: { item_id: mi.id } });
+        if (quoted > 0 && l.manufacturer_id !== mi.manufacturer_id) throw badRequest('That manufacturer has no price for this item');
+        lineMfr = l.manufacturer_id;
+      }
     }
     mfgCostTotal += unitCost * Number(l.quantity || 0);
     resolvedLines.push({
