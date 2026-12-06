@@ -16,8 +16,9 @@ app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
 const allowedOrigins = (() => {
   const list = String(process.env.CLIENT_URL || '').split(',').map((x) => x.trim()).filter(Boolean);
   const extra = [];
-  list.forEach((o) => { try { const u = new URL(o); extra.push(`${u.protocol}//pos.${u.host.replace(/^www\./, '')}`); } catch (e) { /* ignore */ } });
-  return [...list, ...extra];
+  list.forEach((o) => { try { const u = new URL(o); extra.push(`${u.protocol}//pos.${u.host.replace(/^(www|erp|app)\./, '')}`); } catch (e) { /* ignore */ } });
+  const more = String(process.env.POS_URL || '').split(',').map((x) => x.trim()).filter(Boolean);
+  return [...list, ...extra, ...more];
 })();
 app.use(cors({
   origin: allowedOrigins.length ? (origin, cb) => cb(null, !origin || allowedOrigins.includes(origin)) : '*',

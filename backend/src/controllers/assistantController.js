@@ -31,7 +31,7 @@ const PAGES = [
   { to: '/pos-module/balances', en: 'Client balance statements', ar: 'كشف أرصدة العملاء', kw: ['balances', 'balance statement', 'client balances', 'أرصدة', 'ارصدة', 'مديونية العملاء'] },
   { to: '/pos-module/receipts', en: 'Receipt vouchers', ar: 'سندات القبض', kw: ['receipt voucher', 'receipts', 'سندات القبض', 'سند قبض', 'سندات'] },
   { to: '/pos-module', en: 'POS module', ar: 'وحدة نقطة البيع', kw: ['pos module', 'pos dashboard', 'وحدة نقطة'] },
-  { to: '/pos-module/users', en: 'POS operators & users', ar: 'مشغلو نقطة البيع', kw: ['pos operators', 'pos users', 'operators', 'مشغل', 'مشغلين', 'مستخدمي نقطة'] },
+  { to: '/erp-settings/pos-users', en: 'POS operators & users', ar: 'مشغلو نقطة البيع', kw: ['pos operators', 'pos users', 'operators', 'مشغل', 'مشغلين', 'مستخدمي نقطة'] },
   { to: '/pos-module/sales-people', en: 'Sales people', ar: 'مندوبو المبيعات', kw: ['sales people', 'salesperson', 'salesman', 'مندوب', 'مندوبين'] },
   { to: '/pos-module/pending', en: 'Pending (booked) orders', ar: 'الطلبات المعلقة', kw: ['pending orders', 'booked orders', 'معلق', 'المعلقة'] },
   { to: '/sales-returns', en: 'Sales returns', ar: 'مرتجعات المبيعات', kw: ['returns', 'refund', 'مرتجع', 'مرتجعات', 'استرداد'] },
@@ -53,7 +53,9 @@ const PAGES = [
   { to: '/employees', en: 'Employees', ar: 'الموظفون', kw: ['employees', 'staff', 'الموظفين', 'موظف'] },
   { to: '/users', en: 'Users', ar: 'المستخدمون', kw: ['users', 'المستخدمين', 'مستخدم'] },
   { to: '/audit-log', en: 'Audit log', ar: 'سجل التدقيق', kw: ['audit', 'سجل التدقيق', 'تدقيق'] },
-  { to: '/financial-settings', en: 'Financial settings', ar: 'الإعدادات المالية', kw: ['settings', 'financial settings', 'الإعدادات', 'اعدادات'] },
+  { to: '/erp-settings/financial', en: 'Financial settings', ar: 'الإعدادات المالية', kw: ['settings', 'financial settings', 'الإعدادات', 'اعدادات'] },
+  { to: '/erp-settings/payment-methods', en: 'Payment methods', ar: 'طرق الدفع', kw: ['payment methods', 'payment method', 'طرق الدفع', 'طريقة الدفع'] },
+  { to: '/erp-settings', en: 'ERP Setting', ar: 'إعدادات النظام', kw: ['erp setting', 'erp settings', 'system settings', 'إعدادات النظام', 'اعدادات النظام'] },
   { to: '/cash-control', en: 'Cash control', ar: 'مراقبة النقد', kw: ['cash control', 'النقد', 'الصندوق'] },
 ];
 

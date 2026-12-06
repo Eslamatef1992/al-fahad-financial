@@ -88,14 +88,11 @@ export function buildGroups({ isSuperAdmin, isCompanyAdmin, modules = null }) {
         { to: '/vehicles', icon: Truck, key: 'vehicles' },
         { to: '/branches', icon: Building2, key: 'branches' },
         ...(isCompanyAdmin ? [
-          { to: '/financial-settings', icon: Settings2, key: 'financialSettings' },
-          { to: '/pos-cashiers', icon: UserCheck, key: 'posCashiers' },
           { to: '/audit-log', icon: ShieldCheck, key: 'auditLog' },
         ] : []),
         ...(isSuperAdmin ? [
           { to: '/companies', icon: Building2, key: 'companies' },
           { to: '/users', icon: UserCog, key: 'users' },
-          { to: '/payment-methods', icon: CreditCard, key: 'paymentMethods' },
         ] : []),
       ],
     },
@@ -105,7 +102,10 @@ export function buildGroups({ isSuperAdmin, isCompanyAdmin, modules = null }) {
       items: [
         { to: '/erp-settings/website', icon: Globe, en: 'Website Configuration', ar: 'إعدادات الموقع' },
         { to: '/erp-settings/pos-types', icon: MonitorSmartphone, en: 'POS Type', ar: 'نوع نقطة البيع' },
+        { to: '/erp-settings/pos-users', icon: UserCheck, en: 'POS Operators & Cashiers', ar: 'مشغلو وكاشير نقطة البيع' },
         { to: '/erp-settings/roles', icon: ShieldCheck, en: 'Users & Roles Permission', ar: 'المستخدمون والصلاحيات' },
+        { to: '/erp-settings/payment-methods', icon: CreditCard, en: 'Payment Methods', ar: 'طرق الدفع' },
+        { to: '/erp-settings/financial', icon: Wallet, en: 'Financial Settings', ar: 'الإعدادات المالية' },
         { to: '/erp-settings/backup', icon: DatabaseBackup, en: 'Backup & Restore', ar: 'النسخ الاحتياطي والاستعادة' },
         { to: '/erp-settings/quick-access', icon: QuickGridIcon, en: 'Quick Access Dashboard Features', ar: 'ميزات لوحة الوصول السريع' },
       ],

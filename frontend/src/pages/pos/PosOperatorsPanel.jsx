@@ -6,7 +6,7 @@ import api from '@/api/client';
 import { useCompanyStore } from '@/store/companyStore';
 
 const posUrl = () => {
-  const h = window.location.hostname.replace(/^www\./, '').replace(/^pos\./, '');
+  const h = window.location.hostname.replace(/^(www|erp|app|pos)\./, '');
   return `${window.location.protocol}//pos.${h}${window.location.port ? ':' + window.location.port : ''}`;
 };
 

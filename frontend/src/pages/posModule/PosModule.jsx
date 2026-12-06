@@ -32,9 +32,7 @@ export const POS_MENU = [
   { to: 'backorder', icon: PackageX, en: 'Backorder items', ar: 'أصناف الطلب المسبق' },
   { to: 'transactions', icon: ArrowLeftRight, en: 'Transactions', ar: 'المعاملات' },
   { to: 'sessions', icon: Timer, en: 'Sessions', ar: 'الجلسات' },
-  { to: 'users', icon: Users, en: 'Users', ar: 'المستخدمون' },
   { to: 'reports', icon: BarChart3, en: 'Reports', ar: 'التقارير' },
-  { to: 'settings', icon: Settings, en: 'Settings', ar: 'الإعدادات' },
 ];
 
 export default function PosModule() {

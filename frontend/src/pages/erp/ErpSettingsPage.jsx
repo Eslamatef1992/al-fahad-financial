@@ -1,6 +1,6 @@
 import { useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Globe, MonitorSmartphone, ShieldCheck, DatabaseBackup, LayoutGrid, Settings } from 'lucide-react';
+import { Globe, MonitorSmartphone, ShieldCheck, DatabaseBackup, LayoutGrid, Settings, UserCheck, CreditCard, Wallet } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
 import PageHeader from '@/components/PageHeader';
 import WebsiteSettings from './WebsiteSettings';
@@ -8,11 +8,20 @@ import PosTypesSettings from './PosTypesSettings';
 import RolesSettings from './RolesSettings';
 import BackupSettings from './BackupSettings';
 import QuickAccessSettings from './QuickAccessSettings';
+import PosOperatorsPanel from '@/pages/pos/PosOperatorsPanel';
+import PosCashiersPage from '@/pages/pos/PosCashiersPage';
+import PaymentMethodsPage from '@/pages/paymentMethods/PaymentMethodsPage';
+import FinancialSettingsPage from '@/pages/financialSettings/FinancialSettingsPage';
+
+const PosUsersSettings = () => (<><PosOperatorsPanel /><PosCashiersPage /></>);
 
 export const ERP_TABS = [
   { key: 'website', icon: Globe, en: 'Website Configuration', ar: 'إعدادات الموقع', d_en: 'Online catalog, selling & live system integration', d_ar: 'كتالوج الموقع والبيع والربط المباشر بالنظام', C: WebsiteSettings },
   { key: 'pos-types', icon: MonitorSmartphone, en: 'POS Type', ar: 'نوع نقطة البيع', d_en: 'Sales, Retail, Restaurant and Gym POS per branch', d_ar: 'مبيعات، تجزئة، مطعم ونادٍ لكل فرع', C: PosTypesSettings },
+  { key: 'pos-users', icon: UserCheck, en: 'POS Operators & Cashiers', ar: 'مشغلو وكاشير نقطة البيع', d_en: 'POS operators, branch passwords, POS URL and cashier permissions', d_ar: 'مشغلو نقطة البيع وكلمات مرور الفروع ورابط الدخول وصلاحيات الكاشير', C: PosUsersSettings },
   { key: 'roles', icon: ShieldCheck, en: 'Users & Roles Permission', ar: 'المستخدمون والصلاحيات', d_en: 'Create admins and control what each can use', d_ar: 'إنشاء مديرين والتحكم بما يستخدمه كل منهم', C: RolesSettings },
+  { key: 'payment-methods', icon: CreditCard, en: 'Payment Methods', ar: 'طرق الدفع', d_en: 'Cash, KNET, bank and other ways to take payment', d_ar: 'النقد وكي نت والبنك وغيرها من طرق الدفع', C: PaymentMethodsPage },
+  { key: 'financial', icon: Wallet, en: 'Financial Settings', ar: 'الإعدادات المالية', d_en: 'Default accounts, tax and numbering for the company', d_ar: 'الحسابات الافتراضية والضريبة والترقيم للشركة', C: FinancialSettingsPage },
   { key: 'backup', icon: DatabaseBackup, en: 'Backup & Restore', ar: 'النسخ الاحتياطي والاستعادة', d_en: 'Download the whole system as a ZIP and restore it', d_ar: 'تنزيل النظام كاملاً كملف ZIP واستعادته', C: BackupSettings },
   { key: 'quick-access', icon: LayoutGrid, en: 'Quick Access Dashboard Features', ar: 'ميزات لوحة الوصول السريع', d_en: 'Choose which modules appear in Quick Access', d_ar: 'اختر الوحدات التي تظهر في الوصول السريع', C: QuickAccessSettings },
 ];

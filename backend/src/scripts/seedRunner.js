@@ -76,3 +76,5 @@ module.exports = async function runSeed(models) {
 
   console.log(`Seeded ${companies.length} companies with starter chart of accounts.`);
 };
+
+module.exports.seedChartOfAccounts = seedChartOfAccounts;

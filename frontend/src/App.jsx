@@ -141,7 +141,7 @@ export default function App() {
           <Route path="/companies" element={<CompaniesPage />} />
           <Route path="/users" element={<UsersPage />} />
           <Route path="/audit-log" element={<AuditLogPage />} />
-          <Route path="/financial-settings" element={<FinancialSettingsPage />} />
+          <Route path="/financial-settings" element={<Navigate to="/erp-settings/financial" replace />} />
           <Route path="/invoices/sales" element={<SalesInvoicesPage />} />
           <Route path="/invoices/purchase" element={<PurchaseInvoicesPage />} />
           <Route path="/invoices/:type/new" element={<InvoiceFormPage />} />
@@ -165,7 +165,7 @@ export default function App() {
           <Route path="/erp-settings" element={<ErpSettingsPage />} />
           <Route path="/erp-settings/:tab" element={<ErpSettingsPage />} />
           <Route path="/pos/invoices" element={<PosInvoicesPage />} />
-          <Route path="/pos-cashiers" element={<PosCashiersPage />} />
+          <Route path="/pos-cashiers" element={<Navigate to="/erp-settings/pos-users" replace />} />
           <Route path="/accounting" element={<AccountingModule />}>
             <Route index element={<AccDashboard />} />
             <Route path="income" element={<AccIncome />} />
@@ -200,16 +200,16 @@ export default function App() {
             <Route path="backorder" element={<PosBackorder />} />
             <Route path="transactions" element={<PosTransactions />} />
             <Route path="sessions" element={<PosSessions />} />
-            <Route path="users" element={<PosUsers />} />
+            <Route path="users" element={<Navigate to="/erp-settings/pos-users" replace />} />
             <Route path="reports" element={<PosReports />} />
-            <Route path="settings" element={<PosSettings />} />
+            <Route path="settings" element={<Navigate to="/erp-settings" replace />} />
           </Route>
           <Route path="/damages" element={<DamagesPage />} />
           <Route path="/delivery-schedule" element={<DeliverySchedulePage />} />
           <Route path="/stock-transfers" element={<StockTransfersPage />} />
           <Route path="/discount-codes" element={<DiscountCodesPage />} />
           <Route path="/manufacturers" element={<ManufacturersPage />} />
-          <Route path="/payment-methods" element={<PaymentMethodsPage />} />
+          <Route path="/payment-methods" element={<Navigate to="/erp-settings/payment-methods" replace />} />
           <Route path="/purchase-orders" element={<PurchaseOrdersPage />} />
           <Route path="/purchase-orders/new" element={<PurchaseOrderFormPage />} />
           <Route path="/purchase-orders/:id/edit" element={<PurchaseOrderFormPage />} />
