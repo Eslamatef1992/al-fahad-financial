@@ -8,7 +8,7 @@ import { useCompanyStore } from '@/store/companyStore';
 export const POS_TYPES = [
   { key: 'sales', icon: ShoppingCart, to: '/pos', en: 'Sales POS', ar: 'نقطة بيع المبيعات', d_en: 'Full invoicing: clients, booking, delivery, manufacture orders.', d_ar: 'فوترة كاملة: عملاء، حجز، توصيل، طلبات تصنيع.', ready: true },
   { key: 'retail', icon: ShoppingBag, to: '/pos-retail', en: 'Retail POS', ar: 'نقطة بيع التجزئة', d_en: 'Barcode-first fast counter checkout.', d_ar: 'بيع سريع بالباركود على الكاونتر.', ready: true },
-  { key: 'restaurant', icon: UtensilsCrossed, to: '/pos-restaurant', en: 'Restaurant POS', ar: 'نقطة بيع المطاعم', d_en: 'Tables and kitchen tickets.', d_ar: 'الطاولات وتذاكر المطبخ.', ready: false },
+  { key: 'restaurant', icon: UtensilsCrossed, to: '/pos-restaurant', en: 'Restaurant POS', ar: 'نقطة بيع المطاعم', d_en: 'Picture menu, dine-in / takeaway / delivery with tables.', d_ar: 'الطاولات وتذاكر المطبخ.', ready: true },
   { key: 'gym', icon: Dumbbell, to: '/pos-gym', en: 'Gym POS', ar: 'نقطة بيع النادي', d_en: 'Memberships and check-in.', d_ar: 'الاشتراكات وتسجيل الحضور.', ready: false },
 ];
 

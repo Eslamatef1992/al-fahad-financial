@@ -60,6 +60,7 @@ import PosInvoicesPage from '@/pages/pos/PosInvoicesPage';
 import PosCashiersPage from '@/pages/pos/PosCashiersPage';
 import RetailPosPage from '@/pages/pos/RetailPosPage';
 import PosTypeSoonPage from '@/pages/pos/PosTypeSoonPage';
+import RestaurantPosPage from '@/pages/pos/RestaurantPosPage';
 import ErpSettingsPage from '@/pages/erp/ErpSettingsPage';
 import PublicStorePage from '@/pages/store/PublicStorePage';
 import AccountingModule from '@/pages/accounting/AccountingModule';
@@ -96,7 +97,7 @@ export default function App() {
         <Route element={<PosOnlyLayout />}>
           <Route path="/pos" element={<PosPage />} />
           <Route path="/pos-retail" element={<RetailPosPage />} />
-          <Route path="/pos-restaurant" element={<PosTypeSoonPage type="restaurant" />} />
+          <Route path="/pos-restaurant" element={<RestaurantPosPage />} />
           <Route path="/pos-gym" element={<PosTypeSoonPage type="gym" />} />
           <Route path="/pos/invoices" element={<PosInvoicesPage />} />
           <Route path="/invoices/:id" element={<InvoiceDetailPage />} />
@@ -160,7 +161,7 @@ export default function App() {
           <Route path="/bookings" element={<BookingsPage />} />
           <Route path="/pos" element={<PosPage />} />
           <Route path="/pos-retail" element={<RetailPosPage />} />
-          <Route path="/pos-restaurant" element={<PosTypeSoonPage type="restaurant" />} />
+          <Route path="/pos-restaurant" element={<RestaurantPosPage />} />
           <Route path="/pos-gym" element={<PosTypeSoonPage type="gym" />} />
           <Route path="/erp-settings" element={<ErpSettingsPage />} />
           <Route path="/erp-settings/:tab" element={<ErpSettingsPage />} />

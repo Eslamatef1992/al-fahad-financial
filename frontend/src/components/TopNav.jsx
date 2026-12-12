@@ -9,6 +9,7 @@ import {
   Sun, Moon, LogOut, KeyRound, X, Zap, Briefcase, MonitorSmartphone, Hammer, FileBarChart, Undo2, GitMerge,
   Globe, ShoppingBag, UtensilsCrossed, Dumbbell, DatabaseBackup, LayoutGrid as QuickGridIcon,
 } from 'lucide-react';
+import api from '@/api/client';
 import { useUiStore } from '@/store/uiStore';
 import { useAuthStore } from '@/store/authStore';
 import { useCompanyStore } from '@/store/companyStore';
@@ -23,16 +24,21 @@ import { ACC_MENU } from '@/pages/accounting/AccountingModule';
 // Navigation is grouped like a typical SaaS top bar: a couple of always-visible
 // links (Dashboard, POS) plus dropdown groups. The "app launcher" grid button
 // opens the same groups as a full-width panel of icon tiles.
-export function buildGroups({ isSuperAdmin, isCompanyAdmin, modules = null }) {
+const POS_ENTRY = {
+  sales: { to: '/pos', icon: ShoppingCart, key: 'pos' },
+  retail: { to: '/pos-retail', icon: ShoppingBag, en: 'Retail POS', ar: 'نقطة بيع التجزئة' },
+  restaurant: { to: '/pos-restaurant', icon: UtensilsCrossed, en: 'Restaurant POS', ar: 'نقطة بيع المطاعم' },
+  gym: { to: '/pos-gym', icon: Dumbbell, en: 'Gym POS', ar: 'نقطة بيع النادي' },
+};
+
+export function buildGroups({ isSuperAdmin, isCompanyAdmin, modules = null, posType = 'sales' }) {
   const groups = [
     // POS group (screen + back-office pages) is admin-only; cashiers keep the plain "Point of Sale" link.
     ...(isCompanyAdmin ? [{
       key: 'pos', label: 'pos',
       items: [
-        { to: '/pos', icon: ShoppingCart, key: 'pos' },
-        { to: '/pos-retail', icon: ShoppingBag, en: 'Retail POS', ar: 'نقطة بيع التجزئة' },
-        { to: '/pos-restaurant', icon: UtensilsCrossed, en: 'Restaurant POS', ar: 'نقطة بيع المطاعم' },
-        { to: '/pos-gym', icon: Dumbbell, en: 'Gym POS', ar: 'نقطة بيع النادي' },
+        // Only the POS type selected in ERP Setting → POS Type is offered here.
+        POS_ENTRY[posType] || POS_ENTRY.sales,
         ...POS_MENU.flatMap((m) => {
           const it = { to: m.to ? `/pos-module/${m.to}` : '/pos-module', icon: m.icon, en: m.en, ar: m.ar, end: m.end };
           // Delivery schedule sits right after "Pending orders".
@@ -132,9 +138,13 @@ export default function TopNav() {
   const rootRef = useRef(null);
 
   const modules = activeCompany?.module_access ?? null;
+  const [posType, setPosType] = useState('sales');
+  useEffect(() => {
+    if (activeCompany?.id) api.get('/erp-settings/pos-types').then((r) => setPosType(r.data?.default || 'sales')).catch(() => {});
+  }, [activeCompany?.id]);
   const groups = useMemo(
-    () => buildGroups({ isSuperAdmin: user?.role === 'super_admin', isCompanyAdmin, modules }),
-    [user?.role, isCompanyAdmin, modules],
+    () => buildGroups({ isSuperAdmin: user?.role === 'super_admin', isCompanyAdmin, modules, posType }),
+    [user?.role, isCompanyAdmin, modules, posType],
   );
 
   // Close any open menu on navigation or when clicking outside the header.

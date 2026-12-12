@@ -18,7 +18,15 @@ CURRENCY="${CURRENCY:-KWD}"
 : "${ADMIN_EMAIL:?Set ADMIN_EMAIL}"; : "${ADMIN_PASSWORD:?Set ADMIN_PASSWORD (min 8 chars)}"
 API_PORT=5100   # unusual port so it never clashes with other apps on this server
 
-echo "==> 1/8 Packages"
+echo "==> 0/8 Checking what already runs on this server"
+LISTEN80="$(ss -ltnp 2>/dev/null | awk '$4 ~ /:80$/ {print $NF}' | head -1 || true)"
+echo "   port 80 listener: ${LISTEN80:-none}"
+if echo "$LISTEN80" | grep -qiE 'apache|httpd'; then
+  echo "Apache is serving this server. This script uses nginx; stop here and ask for the Apache version of the setup."; exit 2
+fi
+if [ -d /etc/nginx/sites-enabled ]; then echo "   existing nginx sites (left untouched):"; ls /etc/nginx/sites-enabled | sed 's/^/     /'; fi
+
+echo "==> 1/8 Packages (existing nginx/node/postgres are reused, never replaced)"
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -y
 apt-get install -y curl git nginx postgresql postgresql-contrib postgresql-client certbot python3-certbot-nginx rsync openssl ca-certificates
